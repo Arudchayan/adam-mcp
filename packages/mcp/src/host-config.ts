@@ -1,12 +1,13 @@
 import { copyFile, lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { constants } from "node:fs";
+import { existsSync, constants } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { parse, stringify } from "smol-toml";
+import { parse as parseJsonc, modify, applyEdits, type ParseError } from "jsonc-parser";
 import { AdamError } from "adam-core";
 
-export const HOST_CLIENTS = ["codex", "cursor", "claude-desktop", "windsurf", "vscode"] as const;
+export const HOST_CLIENTS = ["codex", "cursor", "claude-desktop", "windsurf", "vscode", "opencode"] as const;
 export type HostClient = typeof HOST_CLIENTS[number];
 export const TOOL_TIMEOUT_SECONDS = 2100;
 
@@ -18,6 +19,7 @@ function object(value: unknown): Record<string, unknown> {
 }
 
 export function hostEntry(client: HostClient, entryPath: string, nodePath = process.execPath): Record<string, unknown> {
+  if (client === "opencode") return { type: "local", command: [resolve(nodePath), resolve(entryPath)] };
   return {
     ...(client === "vscode" ? { type: "stdio" } : {}),
     command: resolve(nodePath), args: [resolve(entryPath)],
@@ -27,6 +29,7 @@ export function hostEntry(client: HostClient, entryPath: string, nodePath = proc
 
 export function renderHostConfig(client: HostClient, entryPath: string, nodePath = process.execPath): string {
   const entry = hostEntry(client, entryPath, nodePath);
+  if (client === "opencode") return JSON.stringify({ mcp: { servers: { adam: entry } } }, null, 2) + "\n";
   return client === "codex"
     ? stringify({ mcp_servers: { adam: entry } }) + "\n"
     : JSON.stringify({ [client === "vscode" ? "servers" : "mcpServers"]: { adam: entry } }, null, 2) + "\n";
@@ -35,6 +38,7 @@ export function renderHostConfig(client: HostClient, entryPath: string, nodePath
 export function defaultHostPath(client: HostClient): string {
   const home = homedir();
   switch (client) {
+    case "opencode": return resolve(existsSync("opencode.jsonc") ? "opencode.jsonc" : "opencode.json");
     case "codex": return join(process.env.CODEX_HOME || join(home, ".codex"), "config.toml");
     case "cursor": return join(home, ".cursor", "mcp.json");
     case "windsurf": return join(home, ".codeium", "windsurf", "mcp_config.json");
@@ -46,7 +50,32 @@ export function defaultHostPath(client: HostClient): string {
   }
 }
 
+export function parseOpenCode(source: string): Record<string, unknown> {
+  const errors: ParseError[] = [];
+  const config = parseJsonc(source, errors, { allowTrailingComma: true });
+  if (errors.length) throw new AdamError("provider_unavailable", "Invalid OpenCode configuration. Nothing was changed.", false);
+  return object(config);
+}
+
+function mergeOpenCode(source: string, entryPath: string, nodePath: string): string {
+  if (!source.trim()) return renderHostConfig("opencode", entryPath, nodePath);
+  const data = parseOpenCode(source);
+  const mcp = data.mcp === undefined ? {} : object(data.mcp);
+  const servers = mcp.servers === undefined ? {} : object(mcp.servers);
+  const prior = servers.adam === undefined ? {} : object(servers.adam);
+  const path = ["mcp", "servers", "adam"];
+  const options = { formattingOptions: { insertSpaces: true, tabSize: 2 } };
+  for (const key of ["url", "headers", "oauth"]) {
+    if (key in prior) source = applyEdits(source, modify(source, [...path, key], undefined, options));
+  }
+  for (const [key, value] of Object.entries(hostEntry("opencode", entryPath, nodePath))) {
+    source = applyEdits(source, modify(source, [...path, key], value, options));
+  }
+  return source;
+}
+
 export function mergeHostConfig(client: HostClient, previous: string, entryPath: string, nodePath = process.execPath): string {
+  if (client === "opencode") return mergeOpenCode(previous, entryPath, nodePath);
   let data: Record<string, unknown>;
   try {
     data = previous.trim() ? object(client === "codex" ? parse(previous, { integersAsBigInt: true }) : JSON.parse(previous)) : {};

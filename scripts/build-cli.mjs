@@ -40,6 +40,7 @@ await esbuild.build({
   outExtension: { ".js": ".mjs" },
   external: [
     "playwright-core",
+    "jsonc-parser",
     "@modelcontextprotocol/server",
     "@modelcontextprotocol/server/stdio",
     "zod",
