@@ -11,8 +11,11 @@ they do not establish a successful walkthrough in each real client.
 | Claude Desktop | JSON `mcpServers.adam` | Configuration generation/merge tested; actual version/OS walkthrough pending | Verify client limits; prefer CLI login |
 | Windsurf | JSON `mcpServers.adam` | Configuration generation/merge tested; actual version/OS walkthrough pending | Verify client limits; prefer CLI login |
 | VS Code Copilot | JSON `servers.adam`, type `stdio` | Configuration generation/merge tested; actual version/OS walkthrough pending | Verify client limits; prefer CLI login |
+| OpenCode V2 (2.1.4) | Project JSON/JSONC `mcp.servers.adam`, local Node command array | Configuration generation, merge and doctor fixtures | Prefer CLI login |
 | Claude Code | Add the absolute Node executable and built entry with `claude mcp add` | Manual registration only; shell quoting and walkthrough pending | Prefer CLI login |
 | Hosted web clients | No local configuration path | Outside this local-only server's supported deployment scope | No hosted listener or tunnel |
+
+Run `adam-mcp setup --client opencode` from the project root to preview. Add `--write` to update `opencode.jsonc` if present, otherwise `opencode.json`. Use `adam-mcp doctor --client opencode` from the same directory. For a different configuration file, pass its path with `--output` to both commands.
 
 [Official OpenAI MCP documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 describes local desktop/CLI/IDE configuration, timeout options and the distinction

@@ -125,3 +125,43 @@ it("advertised JSON output schemas validate real error envelopes and still rejec
   assert.equal(validate({ error: { code: "forbidden" } }).valid, false);
   assert.equal(validate({ error: { code: "forbidden", message: "No access.", retryable: false, recoveryAction: "check_access_in_adam" }, text: "Unexpected content" }).valid, false);
 });
+
+it("installs and diagnoses a project OpenCode V2 entry while preserving JSONC settings", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "adam-opencode-"));
+  try {
+    const target = join(dir, "opencode.jsonc");
+    const entry = join(dir, "My Courses.mjs");
+    const previous = `{
+      // Keep this project comment.
+      "username": "tester",
+      "mcp": { "servers": {
+        "other": { "type": "local", "command": ["other"] },
+        "adam": { "type": "remote", "url": "https://example.invalid", "headers": {}, "oauth": false, "codemode": false },
+      } },
+    }`;
+    await writeFile(target, previous);
+    await writeFile(entry, "// synthetic entry");
+    const check = async () => (await diagnose(entry, {
+      client: "opencode", configPath: target, profileDir: dir,
+      chrome: async () => true, session: async () => ({ loggedIn: false }),
+    })).checks.find((item) => item.name === "client")?.state;
+    assert.equal(parseSetupArgs(["--client", "opencode"]).client, "opencode");
+    assert.deepEqual(JSON.parse(renderHostConfig("opencode", entry)).mcp.servers.adam,
+      { type: "local", command: [process.execPath, entry] });
+    assert.equal(await check(), "warning");
+    const installed = await installHostConfig("opencode", target, entry);
+    assert.equal(await readFile(installed.backup!, "utf8"), previous);
+    const updated = await readFile(target, "utf8");
+    assert.match(updated, /Keep this project comment/);
+    const { parseOpenCode } = await import("./host-config.ts");
+    assert.deepEqual(parseOpenCode(updated), { username: "tester", mcp: { servers: {
+      other: { type: "local", command: ["other"] },
+      adam: { type: "local", command: [process.execPath, entry], codemode: false },
+    } } });
+    assert.equal(await check(), "pass");
+    await writeFile(target, '{"mcp":{"servers":[]}}');
+    await assert.rejects(installHostConfig("opencode", target, entry));
+    assert.equal(await readFile(target, "utf8"), '{"mcp":{"servers":[]}}');
+    assert.equal(await check(), "warning");
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

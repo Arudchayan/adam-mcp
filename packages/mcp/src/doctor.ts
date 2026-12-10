@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { parse } from "smol-toml";
 import { readFile } from "node:fs/promises";
-import { defaultHostPath, TOOL_TIMEOUT_SECONDS, type HostClient } from "./host-config.ts";
+import { defaultHostPath, parseOpenCode, TOOL_TIMEOUT_SECONDS, type HostClient } from "./host-config.ts";
 
 export type DiagnosticCheck = { name: string; state: "pass" | "warning" | "error"; message: string };
 
@@ -59,9 +59,11 @@ export async function diagnose(entryPath: string, options: {
   if (options.client) {
     try {
       const source = await readFile(options.configPath ?? defaultHostPath(options.client), "utf8");
-      const parsed = options.client === "codex" ? parse(source) : JSON.parse(source);
-      const entry = parsed?.[options.client === "codex" ? "mcp_servers" : options.client === "vscode" ? "servers" : "mcpServers"]?.adam;
-      const matches = entry?.command === process.execPath && Array.isArray(entry.args) && entry.args.length === 1 && resolve(entry.args[0]) === resolve(entryPath);
+      const parsed = options.client === "codex" ? parse(source) : options.client === "opencode" ? parseOpenCode(source) : JSON.parse(source);
+      const entry = options.client === "opencode" ? parsed?.mcp?.servers?.adam : parsed?.[options.client === "codex" ? "mcp_servers" : options.client === "vscode" ? "servers" : "mcpServers"]?.adam;
+      const matches = options.client === "opencode"
+        ? entry?.type === "local" && !entry.disabled && Array.isArray(entry.command) && entry.command.length === 2 && entry.command[0] === process.execPath && entry.command[1] === resolve(entryPath)
+        : entry?.command === process.execPath && Array.isArray(entry.args) && entry.args.length === 1 && resolve(entry.args[0]) === resolve(entryPath);
       const timeoutOk = options.client !== "codex" || entry?.tool_timeout_sec >= TOOL_TIMEOUT_SECONDS;
       checks.push({ name: "client", state: matches && timeoutOk ? "pass" : "warning", message: matches && timeoutOk ? "Client points to this server with the expected settings." : "Run setup for this client to update the server entry or timeout." });
     } catch {
