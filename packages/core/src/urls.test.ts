@@ -145,6 +145,39 @@ describe("redaction", () => {
     }
     assert.equal(redactText("See the course: ordinary prose!"), "See the course: ordinary prose!");
   });
+  it("removes userinfo from scheme-relative, non-web, single-slash and backslash URL forms", () => {
+    const forms = [
+      "//synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "HTTPS://synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "https://synthetic-user:prefix!part@adam.unibas.ch:443/go/crs/100001",
+      "https:/\\synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "https:\\\\synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "https:/synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "https:synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "ftp://synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "wss://synthetic-user:prefix!part@adam.unibas.ch/go/crs/100001",
+      "https://synthetic-user:prefix!p@rt@adam.unibas.ch/go/crs/100001",
+    ];
+    for (const form of forms) {
+      for (const output of [redactUrl(form), redactText(`See ${form} now`), redactText(JSON.stringify({ href: form }))]) {
+        assert.doesNotMatch(output, /synthetic-user|prefix|part|p@rt/, `${form} -> ${output}`);
+        assert.match(output, /adam\.unibas\.ch(?::443)?\/go\/crs\/100001/, `${form} -> ${output}`);
+      }
+    }
+  });
+  it("leaves ordinary URLs, paths and prose intact while still redacting emails", () => {
+    for (const plain of [
+      "https://adam.unibas.ch/go/crs/100001",
+      "//adam.unibas.ch/go/crs/100001",
+      "https://adam.unibas.ch/goto.php/wiki/wpage_1_2",
+      "See https://adam.unibas.ch/go/frm/100040 and /go/fold/100020.",
+      "Note: ratio 1/2 // half",
+    ]) {
+      assert.equal(redactText(plain), plain);
+    }
+    assert.equal(redactText("// ask student@unibas.ch"), "// ask [redacted-email]");
+    assert.equal(redactText("https://adam.unibas.ch/x contact student@unibas.ch"), "https://adam.unibas.ch/x contact [redacted-email]");
+  });
   it("removes emails, cookies, and token query values", () => {
     assert.equal(redactText("write student@unibas.ch"), "write [redacted-email]");
     assert.match(redactUrl("https://adam.unibas.ch/go/file/1?token=secret"), /\[redacted\]/);

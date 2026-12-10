@@ -21,6 +21,16 @@ describe("URL userinfo redaction", () => {
       assert.match(output, /ref_id=42/);
     }
   });
+
+  it("removes scheme-relative and backslash userinfo from structured and text results", () => {
+    const relative = "//synthetic-user:prefix!part@adam.unibas.ch/go/crs/710001";
+    const backslash = "https:/\\synthetic-user:prefix!part@adam.unibas.ch/go/crs/710001";
+    const result = ok({ provenance: { sourceUrl: relative }, url: backslash, description: `See ${relative} or ${backslash}` });
+    for (const output of [JSON.stringify(result.structuredContent), JSON.stringify(result.content)]) {
+      assert.doesNotMatch(output, /synthetic-user|prefix|part/);
+      assert.match(output, /adam\.unibas\.ch\/go\/crs\/710001/);
+    }
+  });
 });
 describe("R-01 JSESSIONID", () => {
   it(

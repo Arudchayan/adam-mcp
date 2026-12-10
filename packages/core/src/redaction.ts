@@ -1,6 +1,9 @@
 const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 // Remove URL authority credentials before email redaction can partially mask them.
-const URL_USERINFO = /\b(https?:\/\/)[^\s/?#<>"]*@/gi;
+// Covers any scheme with "//", web schemes that WHATWG parsers accept with fewer
+// slashes or with backslashes, and scheme-relative "//user:pass@host" references.
+const URL_USERINFO =
+  /((?:\b[a-z][a-z0-9+.-]*:[\\/]{2}|\b(?:https?|wss?|ftp):[\\/]*|(?<![\w:/\\])[\\/]{2}))[^\s/\\?#<>"]*@/gi;
 const TOKENISH_QUERY =
   /([?&#;](?:token|access_token|session|sid|phpsessid|iliassessid|jsessionid|jwt|php?sessid|otp|totp|recovery_code|eduid|aai)=)[^\s&#;"']+/gi;
 const COOKIE_HEADER = /((?:set-)?cookie\s*[:=]\s*)[^\r\n]*/gi;
