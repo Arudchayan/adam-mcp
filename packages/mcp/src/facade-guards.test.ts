@@ -567,3 +567,56 @@ describe("resource error parity with tools (ADR 0016)", () => {
     );
   });
 });
+
+describe("exercise metadata resource boundary", () => {
+  it("adam://exc returns allowlisted unit metadata even when a provider over-returns detail bodies", async () => {
+    const provider = createFixtureProvider();
+    const real = await provider.getExercise("100021", { detail: true });
+    assert.ok(real.units[0]);
+    const S = "SYNTHETIC_EXC_BODY";
+    const overreturned = {
+      ...real,
+      extraBody: S,
+      provenance: { ...real.provenance, extra: S },
+      units: real.units.map((unit) => ({
+        ...unit,
+        instructionText: S,
+        schedule: { deadlineText: S },
+        submission: { submittedFiles: S },
+        instructionFiles: [{ name: S }],
+        sampleSolution: { name: S },
+        team: { status: S },
+        evaluation: { statement: S, status: "Passed" },
+        peerReview: { evidence: "lab-verified" as const, received: [{ reviewer: "Peer 1", text: S }] },
+        extra: S,
+      })),
+    };
+    provider.getExercise = async () => overreturned as typeof real;
+    const rpc = new ProtocolHarness(createAdamMcpServer({ provider }));
+    await rpc.start();
+    try {
+      const resource = await resourceJson(rpc, "adam://exc/100021");
+      assert.doesNotMatch(JSON.stringify(resource), /SYNTHETIC_EXC_BODY/);
+      const units = resource.units as Array<Record<string, unknown>>;
+      assert.equal(units.length, real.units.length);
+      assert.equal(units[0]?.title, real.units[0].title);
+      assert.equal(units[0]?.deadline, real.units[0].deadline);
+      assert.equal(units[0]?.ownStatus, real.units[0].ownStatus);
+      const approved = await rpc.request("tools/call", { name: "adam_get_exercise", arguments: { refId: "100021", confirm: true } });
+      assert.match(JSON.stringify(toolResult(approved)), /SYNTHETIC_EXC_BODY/);
+    } finally { await rpc.close(); }
+  });
+
+  it("adam://exc refuses malformed provider metadata without echoing it", async () => {
+    const provider = createFixtureProvider();
+    provider.getExercise = async () => ({ type: "exc", refId: "100021", title: "SYNTHETIC_EXC_BODY" }) as never;
+    const rpc = new ProtocolHarness(createAdamMcpServer({ provider }));
+    await rpc.start();
+    try {
+      const response = await rpc.request("resources/read", { uri: "adam://exc/100021" });
+      assert.ok(response.error);
+      assert.match(JSON.stringify(response.error), /provider_unavailable/);
+      assert.doesNotMatch(JSON.stringify(response), /SYNTHETIC_EXC_BODY/);
+    } finally { await rpc.close(); }
+  });
+});

@@ -467,6 +467,17 @@ export const forumOutputSchema = adamObjectOutputSchema.extend({
 
 // Summary routes are not approved to expose posts. Strip unknown fields at
 // every structured level rather than trusting a provider's passthrough shape.
+// The adam://exc resource is metadata-only. Allowlist unit fields and strip
+// unknown keys at every level instead of removing known body fields from a
+// provider's passthrough shape.
+export const exerciseMetadataSchema = adamObjectOutputSchema.strip().extend({
+  type: z.literal("exc"),
+  breadcrumb: z.array(breadcrumbSchema.strip()),
+  provenance: provenanceSchema.strip(),
+  view: z.enum(["ongoing", "upcoming", "past", "all"]).optional(),
+  units: z.array(exerciseUnitMetaSchema.strip()),
+});
+
 export const forumSummarySchema = adamObjectOutputSchema.strip().extend({
   type: z.literal("frm"),
   breadcrumb: z.array(breadcrumbSchema.strip()),

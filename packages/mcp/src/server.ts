@@ -24,7 +24,6 @@ import {
   sanitizeListingItems,
   sanitizeListingObject,
   signalFromContext,
-  stripExerciseInstructionBodies,
   throwIfCancelled,
 } from "./results.ts";
 import {
@@ -40,6 +39,7 @@ import {
   cursorSchema,
   exerciseOutputSchema,
   forumOutputSchema,
+  exerciseMetadataSchema,
   forumSummarySchema,
   extractFileInputSchema,
   getExerciseInputSchema,
@@ -826,7 +826,12 @@ export function createAdamMcpServer(options: CreateAdamMcpServerOptions): McpSer
     async (uri, variables, ctx) => {
       const id = String(variables.refId ?? "");
       try {
-        const exercise = stripExerciseInstructionBodies(await provider.getExercise(id, { type: "exc", signal: signalFromContext(ctx) }));
+        const rawExercise = await provider.getExercise(id, { type: "exc", signal: signalFromContext(ctx) });
+        const parsed = exerciseMetadataSchema.safeParse(rawExercise);
+        if (!parsed.success) {
+          throw new AdamError("provider_unavailable", "Provider returned invalid resource metadata.", false);
+        }
+        const exercise = parsed.data;
         return {
           contents: [
             {
