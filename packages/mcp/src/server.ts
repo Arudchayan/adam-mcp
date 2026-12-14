@@ -121,6 +121,7 @@ export function createAdamMcpServer(options: CreateAdamMcpServerOptions): McpSer
         "Private Notes (ADR 0063, lab-verified): adam_list_notes lists the student's own Private Notes (text capped and untrusted, date as ADAM shows it, origin title and ref_id when shown) after confirm:true OR elicitation; read-only, never export, sort, edit or delete; public comments are not read. " +
         "Staff views (ADR 0060): adam_list_course_members and adam_get_exercise_grades are tutor/course-admin only (a student gets forbidden), need confirm:true OR elicitation, return other people's names and grades (personal data) and are lab-verified, failing closed if ADAM's markup differs. " +
         "Tests (tst) are denied. Never request file bytes, passwords, or cookies. " +
+        "Saving files (ADR 0027): this server cannot save files, but the student can. When they want an original file on their computer, do not say downloads are impossible: give them `adam-mcp download {refId} --output-dir DIRECTORY --confirm` to run in their own terminal (one file per run; refId from adam_list_files; DIRECTORY must exist and be outside any Git checkout). If you have a shell and the student explicitly asked to save that file, you may run it; otherwise give them the command. " +
         "adam_login can block a long time; prefer `adam-mcp login` (or npm run login) when the host has a shell. On unauthorized, re-login here (or via CLI) and do not keep searching. Cold-start: always re-check status after login before listing via adam_session_status, then list.",
       inputRequired: { roundTimeoutMs: ELICITATION_ROUND_TIMEOUT_MS, legacyShim: true },
     },
@@ -320,7 +321,7 @@ export function createAdamMcpServer(options: CreateAdamMcpServerOptions): McpSer
     {
       title: "Get ADAM file metadata",
       description:
-        "Get permitted file metadata. Does not download or send PDF bytes to the model. Open the returned URL in ADAM instead.",
+        "Get permitted file metadata. Does not download or send PDF bytes to the model. Open the returned URL in ADAM instead. To save the original file on the student's computer, tell the student to run `adam-mcp download {refId} --output-dir DIRECTORY --confirm` in their own terminal (CLI only, not an MCP tool; DIRECTORY must exist and be outside any Git checkout).",
       inputSchema: objectRefFieldsSchema,
       outputSchema: withToolErrors(fileObjectOutputSchema),
       annotations: READ_ONLY_ANNOTATIONS,

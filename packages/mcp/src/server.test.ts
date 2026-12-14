@@ -264,6 +264,15 @@ describe("read-only MCP facade", () => {
     assert.doesNotMatch(indexSource, /\boauth\b|\bauthorize\b|StreamableHTTP|SSEServerTransport|serveHttp/i);
     assert.match(indexSource, /ADAM_PROVIDER|detectProviderName|createConfiguredProvider/);
   });
+
+  it("ADR 0027: points the model at the CLI download command without registering a download tool", () => {
+    const server = createAdamMcpServer({ provider: createFixtureProvider() });
+    const tools = server["_registeredTools"] as Record<string, { description?: string }>;
+    assert.equal(Object.keys(tools).some((name) => /download/i.test(name)), false);
+    assert.match(tools["adam_get_file"]?.description ?? "", /adam-mcp download \{refId\} --output-dir DIRECTORY --confirm/);
+    const serverSource = readFileSync(resolve(here, "server.ts"), "utf8");
+    assert.match(serverSource, /Saving files \(ADR 0027\)[^"]*adam-mcp download \{refId\}/);
+  });
 });
 
 describe("A1 resource links in tool results", () => {
