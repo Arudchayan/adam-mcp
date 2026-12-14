@@ -2,7 +2,7 @@
 
 MCP server for University of Basel ADAM.
 
-Version `0.5.0` is published. The CLI bundles the project's workspace code;
+Version `0.5.0` is published; `0.5.1` is a release candidate. The CLI bundles the project's workspace code;
 npm installs its declared runtime dependencies.
 
 You need Node.js 22+ and Google Chrome. Use a supported Node.js LTS release.
@@ -43,6 +43,10 @@ and lab-verified read-only tutor views of course members and exercise grades.
 learning modules, data collections, booking-pool free slots, learning sequences,
 mediacasts and bibliographies, read-only Private Notes (`adam_list_notes`) and
 anonymous exercise peer review.
+
+0.5.1 adds OpenCode V2 project setup (`--client opencode`), tells assistants about
+the local `adam-mcp download` command, and hardens URL redaction and the
+`adam://exc` resource.
 
 Page text, file text, exercise instructions, forum posts, mail, notes and staff views
 require approval for the selected object. Clients with elicitation support can

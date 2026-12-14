@@ -8,7 +8,9 @@ It runs on your machine and uses a dedicated Chrome session to access the ADAM c
 
 This is a community project, not a University of Basel service.
 
-**0.5.0 is published.** It adds typed reads of sessions (date, location, materials),
+**0.5.0 is published; 0.5.1 is a release candidate.** 0.5.1 adds OpenCode V2
+project setup, tells assistants about the local `adam-mcp download` command, and
+hardens URL redaction and exercise resources. 0.5.0 added typed reads of sessions (date, location, materials),
 wikis and their pages, glossaries, learning modules, data collections, booking-pool
 free slots, learning sequences, mediacasts and bibliographies, read-only Private
 Notes, anonymous exercise peer review, and cross-course reads that finish in the

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - Release candidate (not yet published)
+
+### Added
+
+- `adam-mcp setup --client opencode` and `adam-mcp doctor --client opencode` handle
+  OpenCode V2 project configuration (`opencode.jsonc`, else `opencode.json`) (#184).
+- The server instructions and `adam_get_file` description tell the model about the
+  CLI-only `adam-mcp download` command (ADR 0027), so assistants offer it instead
+  of saying files cannot be saved. No download tool is registered (#185).
+
+### Security
+
+- Redaction strips userinfo from scheme-relative (`//user:pass@host`) and lenient
+  URL forms.
+- The `adam://exc` resource returns only allowlisted exercise metadata fields.
+
 ## [0.5.0 npm publication] - 2026-11-17
 
 ### Added
