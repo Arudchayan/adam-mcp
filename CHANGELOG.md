@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.5.1] - Release candidate (not yet published)
+## [0.5.1 npm publication] - 2026-12-14
 
 ### Added
 
