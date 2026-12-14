@@ -37,6 +37,11 @@ CLI stdout is a single JSON completion object containing `path`, `url`, `refId`,
 `sizeBytes` and `sha256`. Progress and errors go to stderr. This command runs
 separately from the MCP stdio server; no new MCP tool is registered.
 
+The MCP server still tells the model this command exists (server instructions
+and the `adam_get_file` description), so an assistant asked to save a file gives
+you the command instead of saying downloads are impossible. An assistant with its
+own shell may run it when you explicitly ask it to save that file.
+
 ## Verify the saved original
 
 Keep the completion metadata if you need to reconcile the saved file later. The
